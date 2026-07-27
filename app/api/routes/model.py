@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Query
 
 from app.core.config import CATEGORICAL_FEATURES, NUMERIC_FEATURES
-from app.core.errors import ModelNotTrainedError
+from app.core.errors import ChurnServiceError, ModelNotTrainedError
 from app.core.logging import logger
 from app.ml.dataset import load_dataset, validate_dataset
 from app.ml.preprocessing import split_features_target, split_train_test
@@ -36,9 +36,18 @@ def train_model(config: TrainingConfigChurn = TrainingConfigChurn()):
     X, y = split_features_target(df)
     X_train, X_test, y_train, y_test = split_train_test(X, y)
 
-    pipeline = build_pipeline(config.model_type, config.hyperparameters)
-    train_pipeline(pipeline, X_train, y_train)
-    metrics = evaluate_pipeline(pipeline, X_test, y_test)
+    try:
+        pipeline = build_pipeline(config.model_type, config.hyperparameters)
+        train_pipeline(pipeline, X_train, y_train)
+        metrics = evaluate_pipeline(pipeline, X_test, y_test)
+    except ChurnServiceError:
+        raise
+    except Exception as e:
+        raise ChurnServiceError(
+            code="TRAINING_ERROR",
+            message=f"Model training failed: {type(e).__name__}",
+            details=str(e),
+        )
 
     registry.save_model(pipeline, config.model_type, config.hyperparameters, metrics)
 

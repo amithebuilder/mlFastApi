@@ -63,3 +63,27 @@ async def churn_service_error_handler(
             "details": exc.details,
         },
     )
+
+
+async def http_exception_handler(request: Request, exc) -> JSONResponse:
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "code": "HTTP_ERROR",
+            "message": exc.detail if isinstance(exc.detail, str) else str(exc.detail),
+            "details": None,
+        },
+    )
+
+
+async def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
+    from app.core.logging import logger
+    logger.error("Unhandled error: %s: %s", type(exc).__name__, exc)
+    return JSONResponse(
+        status_code=500,
+        content={
+            "code": "INTERNAL_ERROR",
+            "message": f"{type(exc).__name__}: {exc}",
+            "details": None,
+        },
+    )

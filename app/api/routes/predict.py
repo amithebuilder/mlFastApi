@@ -1,4 +1,6 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
+from fastapi.exceptions import RequestValidationError
+from pydantic import ValidationError
 
 from app.core.errors import ModelNotTrainedError
 from app.core.logging import logger
@@ -18,22 +20,41 @@ router = APIRouter(tags=["predict"])
             "description": "Successful prediction",
             "content": {
                 "application/json": {
-                    "example": [
-                        {
-                            "churn": 1,
-                            "churn_probability": 0.73,
-                            "stay_probability": 0.27,
-                        }
-                    ]
+                    "examples": {
+                        "single": {
+                            "summary": "Single client",
+                            "value": [
+                                {
+                                    "churn": 1,
+                                    "churn_probability": 0.73,
+                                    "stay_probability": 0.27,
+                                }
+                            ],
+                        },
+                    }
                 }
             },
         },
         400: {"description": "Model not trained or invalid features"},
     },
 )
-def predict(features: list[FeatureVectorChurn]):
+async def predict(request: Request):
     if not registry.is_trained:
         raise ModelNotTrainedError()
+
+    body = await request.json()
+
+    try:
+        if isinstance(body, dict):
+            features = [FeatureVectorChurn(**body)]
+        elif isinstance(body, list):
+            features = [FeatureVectorChurn(**item) for item in body]
+        else:
+            raise RequestValidationError(
+                [{"msg": "Expected a JSON object or array", "type": "value_error"}]
+            )
+    except ValidationError as e:
+        raise RequestValidationError(e.errors())
 
     if not features:
         return []

@@ -103,6 +103,16 @@ def test_predict_success(client, sample_features):
     assert "stay_probability" in data[0]
 
 
+def test_predict_single_object(client, sample_features):
+    client.post("/model/train", json={"model_type": "logreg", "hyperparameters": {}})
+    resp = client.post("/predict", json=sample_features[0])
+    assert resp.status_code == 200
+    data = resp.json()
+    assert len(data) == 1
+    assert "churn" in data[0]
+    assert "churn_probability" in data[0]
+
+
 def test_predict_multiple(client, sample_features):
     client.post("/model/train", json={"model_type": "logreg", "hyperparameters": {}})
     features = sample_features * 3

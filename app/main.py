@@ -1,11 +1,16 @@
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from app.api.routes import dataset, health, model, predict
-from app.core.errors import ChurnServiceError, churn_service_error_handler
+from app.core.errors import (
+    ChurnServiceError,
+    churn_service_error_handler,
+    http_exception_handler,
+    unhandled_exception_handler,
+)
 from app.core.logging import logger
 from app.ml.registry import registry
 
@@ -30,6 +35,8 @@ app = FastAPI(
 )
 
 app.add_exception_handler(ChurnServiceError, churn_service_error_handler)
+app.add_exception_handler(HTTPException, http_exception_handler)
+app.add_exception_handler(Exception, unhandled_exception_handler)
 
 
 @app.exception_handler(RequestValidationError)
