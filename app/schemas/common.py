@@ -27,7 +27,12 @@ class HealthResponse(BaseModel):
     dataset_available: bool
 
 
+class FeatureSchemaDetail(BaseModel):
+    type: str
+    allowed_values: list[str] | None = None
+
+
 class ModelSchemaResponse(BaseModel):
     numeric_features: list[str]
     categorical_features: list[str]
-    feature_details: dict[str, str]
+    feature_details: dict[str, FeatureSchemaDetail]

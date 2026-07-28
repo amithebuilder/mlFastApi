@@ -88,11 +88,28 @@ def model_metrics(model_type: str | None = Query(default=None)):
     summary="Expected feature schema for prediction requests",
 )
 def model_schema():
+    from app.schemas.churn import DeviceTypeEnum, PaymentMethodEnum, RegionEnum
+    from app.schemas.common import FeatureSchemaDetail
+
+    allowed_values_map = {
+        "region": [e.value for e in RegionEnum],
+        "device_type": [e.value for e in DeviceTypeEnum],
+        "payment_method": [e.value for e in PaymentMethodEnum],
+        "autopay_enabled": ["0", "1"],
+    }
+
     feature_details = {}
     for f in NUMERIC_FEATURES:
-        feature_details[f] = "numeric (float/int)"
+        if f == "autopay_enabled":
+            feature_details[f] = FeatureSchemaDetail(
+                type="binary (0 or 1)", allowed_values=allowed_values_map[f]
+            )
+        else:
+            feature_details[f] = FeatureSchemaDetail(type="numeric (float/int)")
     for f in CATEGORICAL_FEATURES:
-        feature_details[f] = "categorical (string)"
+        feature_details[f] = FeatureSchemaDetail(
+            type="categorical (string)", allowed_values=allowed_values_map[f]
+        )
 
     return ModelSchemaResponse(
         numeric_features=NUMERIC_FEATURES,

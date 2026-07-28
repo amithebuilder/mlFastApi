@@ -1,8 +1,10 @@
 import pandas as pd
+from pydantic import ValidationError
 
 from app.core.config import ALL_FEATURES, DATASET_PATH, TARGET
-from app.core.errors import DatasetEmptyError, DatasetNotFoundError
+from app.core.errors import DatasetEmptyError, DatasetNotFoundError, InvalidFeaturesError
 from app.core.logging import logger
+from app.schemas.churn import DatasetRowChurn
 
 
 def load_dataset(path: str | None = None) -> pd.DataFrame:
@@ -31,7 +33,21 @@ def validate_dataset(df: pd.DataFrame) -> pd.DataFrame:
     if df.empty:
         raise DatasetEmptyError()
 
-    return df
+    invalid_rows = []
+    for idx, row in df.iterrows():
+        try:
+            DatasetRowChurn(**row.to_dict())
+        except ValidationError:
+            invalid_rows.append(idx)
+
+    if invalid_rows:
+        df = df.drop(index=invalid_rows)
+        logger.warning("Dropped %d invalid rows from dataset", len(invalid_rows))
+
+    if df.empty:
+        raise InvalidFeaturesError("All rows failed validation against DatasetRowChurn schema")
+
+    return df.reset_index(drop=True)
 
 
 def get_dataset_info(df: pd.DataFrame) -> dict:

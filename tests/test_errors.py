@@ -66,6 +66,14 @@ def test_predict_invalid_autopay(client):
     assert data["code"] == "VALIDATION_ERROR"
 
 
+def test_predict_non_object_in_list(client):
+    client.post("/model/train", json={"model_type": "logreg", "hyperparameters": {}})
+    resp = client.post("/predict", json=[1, 2, 3])
+    assert resp.status_code == 422
+    data = resp.json()
+    assert data["code"] == "VALIDATION_ERROR"
+
+
 def test_train_invalid_hyperparams(client):
     resp = client.post(
         "/model/train",

@@ -53,8 +53,9 @@ async def predict(request: Request):
             raise RequestValidationError(
                 [{"msg": "Expected a JSON object or array", "type": "value_error"}]
             )
-    except ValidationError as e:
-        raise RequestValidationError(e.errors())
+    except (ValidationError, TypeError) as e:
+        errors = e.errors() if isinstance(e, ValidationError) else [{"msg": str(e), "type": "type_error"}]
+        raise RequestValidationError(errors)
 
     if not features:
         return []

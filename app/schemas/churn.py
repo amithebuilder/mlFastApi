@@ -50,7 +50,7 @@ class FeatureVectorChurn(BaseModel):
 
 
 class DatasetRowChurn(FeatureVectorChurn):
-    churn: int = Field(..., description="Target: 1 = churned, 0 = stayed", examples=[0])
+    churn: Literal[0, 1] = Field(..., description="Target: 1 = churned, 0 = stayed", examples=[0])
 
 
 class PredictionResponseChurn(BaseModel):
